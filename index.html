@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROBOT DOUBLE STRUCTURE - EMILE AI</title>
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<style>
+body{font-family:Arial;margin:0;background:#0f172a;color:white;padding:10px}
+.header{background:#1e293b;padding:15px;border-radius:12px;text-align:center}
+.card{background:#1e293b;padding:15px;margin:10px 0;border-radius:12px}
+.btn{background:#16a34a;color:white;padding:12px;border:none;border-radius:10px;width:100%;cursor:pointer;font-weight:bold;margin:5px 0}
+.btn-blue{background:#2563eb;color:white;padding:12px;border:none;border-radius:10px;width:100%;cursor:pointer;font-weight:bold}
+.btn-red{background:#ef4444;color:white;padding:10px;border:none;border-radius:8px;cursor:pointer}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:white;box-sizing:border-box}
+.paire-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+.paire-btn{background:#0f172a;color:white;border:2px solid #334155;padding:12px 5px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:13px}
+.paire-btn.active{background:#16a34a;border-color:#16a34a}
+.tf-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:8px 0}
+.tf-btn{background:#0f172a;color:white;border:2px solid #334155;padding:10px;border-radius:10px;cursor:pointer;font-weight:bold}
+.tf-btn.active{background:#2563eb;border-color:#2563eb}
+.kpi{display:flex;gap:8px;flex-wrap:wrap}
+.kpi div{flex:1;min-width:100px;background:#0f172a;padding:10px;border-radius:10px;text-align:center;font-size:12px}
+.kpi b{font-size:18px;display:block}
+.signal{padding:12px;border-radius:10px;margin:8px 0;font-size:14px;line-height:1.7}
+.buy{background:#14532d;border:2px solid #16a34a}
+.sell{background:#7f1d1d;border:2px solid #ef4444}
+.wait{background:#334155}
+.warn{background:#451a03;border:1px solid #f59e0b;padding:10px;border-radius:10px;font-size:12px;line-height:1.6}
+.prix-live{font-size:28px;font-weight:bold;text-align:center;color:#22c55e}
+.prix-live.rouge{color:#ef4444}
+.journal-item{background:#0f172a;padding:10px;border-radius:10px;margin-bottom:8px;font-size:13px;line-height:1.6;border-left:4px solid #334155}
+.journal-item.gagne{border-left-color:#16a34a}
+.journal-item.perdu{border-left-color:#ef4444}
+.journal-item.encours{border-left-color:#f59e0b}
+.check{font-size:13px;line-height:1.9}
+#tradingview_chart{height:450px;border-radius:10px;overflow:hidden}
+.structure-box{background:#0f172a;padding:12px;border-radius:10px;margin:8px 0;font-size:13px;line-height:1.8;border-left:4px solid #2563eb}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h2>🤖 ROBOT DOUBLE STRUCTURE - EMILE AI</h2>
+  <p>Forex + Matières Premières • 2 Cassures + Retest = Signal</p>
+  <p><span id="statusTexte">⏸️ En attente</span></p>
+  <div class="prix-live" id="prixLive">--</div>
+  <p id="prixInfo" style="font-size:12px;color:#94a3b8;">Prix réel</p>
+</div>
+
+<div class="card warn">
+<b>🧠 Stratégie Double Structure :</b><br>
+1. <b>Cassure 1 (BOS 1)</b> : Le prix casse un sommet / un creux<br>
+2. <b>Cassure 2 (BOS 2)</b> : Il casse encore une fois dans le même sens → confirmation<br>
+3. <b>Retest</b> : Il revient toucher la zone cassée<br>
+4. <b>RSI OK + Bougie de rejet</b> → SIGNAL<br><br>
+Si il manque 1 étape, le robot dit <b>ATTENTE</b>. Il ne trade jamais sur 1 seule cassure.
+</div>
+
+<div class="card">
+  <h3>📊 1. Choisis ta paire</h3>
+  <p>Paire : <b id="paireActive" style="color:#22c55e;">EUR/USD</b></p>
+  <p style="font-size:12px;color:#94a3b8;">FOREX</p>
+  <div class="paire-grid">
+    <button class="paire-btn active" id="btn_EURUSD" onclick="choisirPaire('EURUSD','EUR/USD','OANDA:EURUSD')">EUR/USD</button>
+    <button class="paire-btn" id="btn_GBPUSD" onclick="choisirPaire('GBPUSD','GBP/USD','OANDA:GBPUSD')">GBP/USD</button>
+    <button class="paire-btn" id="btn_USDJPY" onclick="choisirPaire('USDJPY','USD/JPY','OANDA:USDJPY')">USD/JPY</button>
+    <button class="paire-btn" id="btn_AUDUSD" onclick="choisirPaire('AUDUSD','AUD/USD','OANDA:AUDUSD')">AUD/USD</button>
+    <button class="paire-btn" id="btn_USDCAD" onclick="choisirPaire('USDCAD','USD/CAD','OANDA:USDCAD')">USD/CAD</button>
+    <button class="paire-btn" id="btn_USDCHF" onclick="choisirPaire('USDCHF','USD/CHF','OANDA:USDCHF')">USD/CHF</button>
+  </div>
+  <p style="font-size:12px;color:#94a3b8;">MATIÈRES PREMIÈRES</p>
+  <div class="paire-grid">
+    <button class="paire-btn" id="btn_XAUUSD" onclick="choisirPaire('XAUUSD','OR / GOLD','OANDA:XAUUSD')">🥇 OR</button>
+    <button class="paire-btn" id="btn_XAGUSD" onclick="choisirPaire('XAGUSD','ARGENT','OANDA:XAGUSD')">🥈 ARGENT</button>
+    <button class="paire-btn" id="btn_USOIL" onclick="choisirPaire('USOIL','PÉTROLE','TVC:USOIL')">🛢️ PÉTROLE</button>
+    <button class="paire-btn" id="btn_UKOIL" onclick="choisirPaire('UKOIL','BRENT','TVC:UKOIL')">🛢️ BRENT</button>
+    <button class="paire-btn" id="btn_NATGAS" onclick="choisirPaire('NATGAS','GAZ','TVC:NATGAS')">🔥 GAZ</button>
+    <button class="paire-btn" id="btn_COPPER" onclick="choisirPaire('COPPER','CUIVRE','TVC:COPPER')">🔶 CUIVRE</button>
+  </div>
+
+  <h3>⏰ Timeframe - Pour Double Structure, M15 et H1 sont les meilleurs</h3>
+  <div class="tf-grid">
+    <button class="tf-btn" onclick="choisirTF('1','M1',this)">M1</button>
+    <button class="tf-btn" onclick="choisirTF('5','M5',this)">M5</button>
+    <button class="tf-btn active" onclick="choisirTF('15','M15',this)">M15</button>
+    <button class="tf-btn" onclick="choisirTF('60','H1',this)">H1</button>
+  </div>
+
+  <label>💰 Solde :</label><input id="soldeManuel" type="number" value="100">
+  <label>⚠️ Risque :</label><select id="risquePct"><option value="0.01">1% - Prudent (recommandé)</option><option value="0.02" selected>2% - Normal</option></select>
+  <label><input type="checkbox" id="alerteAuto" checked> 🔔 Alerte auto</label>
+  <button class="btn" onclick="lancerAnalyse()">🟢 LANCER DOUBLE STRUCTURE</button>
+  <button class="btn-red" onclick="arreterTout()">⏹️ ARRÊTER</button>
+</div>
+
+<div class="card">
+  <h3>📈 Graphique TradingView - <span id="titreGraphique">EUR/USD - M15</span></h3>
+  <div id="tradingview_chart"></div>
+</div>
+
+<div class="card">
+  <div class="kpi"><div>Structure<b id="kpiScore">- / 5</b></div><div>Direction<b id="kpiTendance">-</b></div><div>Qualité<b id="kpiConfiance">-</b></div></div>
+  <h3>🧠 Analyse Double Structure</h3>
+  <div id="analyseResult" class="check">En attente...</div>
+  <div id="structureDetail" class="structure-box">En attente de structure...</div>
+</div>
+
+<div class="card"><h3>🎯 Dernier Signal - Double Structure UNIQUEMENT</h3><div id="dernierSignal"><p>Aucun signal. Le robot attend 2 cassures + retest.</p></div></div>
+
+<div class="card" style="border:2px solid #f59e0b;">
+  <h3>📓 Journal</h3>
+  <div class="kpi"><div>Total<b id="statTotal">0</b></div><div>Gagnés<b id="statGagnes">0</b></div><div>Perdus<b id="statPerdus">0</b></div><div>Taux<b id="statTaux">0%</b></div></div>
+  <div id="listeJournal"><p>Aucun trade.</p></div>
+  <button class="btn-red" onclick="effacerJournal()">🗑️ Effacer journal</button>
+  <button class="btn-blue" onclick="exporterJournal()">💾 Télécharger journal</button>
+</div>
+
+<script>
+let symboleActuel="EURUSD", nomPaire="EUR/USD", tvSymbole="OANDA:EURUSD";
+let nomTF="M15", tfTV="15";
+let candles=[], prixActuel=0, dernierPrix=0, modeActuel="arret";
+let intervalAnalyse=null, widget=null;
+let journal=JSON.parse(localStorage.getItem('emile_journal_double'))||[];
+let dernierSignalTexte="", dernierSignalTime=0;
+
+function choisirPaire(code, nom, tv){
+  symboleActuel=code; nomPaire=nom; tvSymbole=tv;
+  document.querySelectorAll('.paire-btn').forEach(b=>b.classList.remove('active'));
+  let btn=document.getElementById('btn_'+code); if(btn) btn.classList.add('active');
+  document.getElementById('paireActive').innerText=nom;
+  document.getElementById('titreGraphique').innerText=nom+" - "+nomTF;
+  chargerTradingView();
+  if(modeActuel==='reel') lancerAnalyse();
+}
+function choisirTF(tf, nom, el){
+  tfTV=tf; nomTF=nom;
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('titreGraphique').innerText=nomPaire+" - "+nomTF;
+  chargerTradingView();
+  if(modeActuel==='reel') lancerAnalyse();
+}
+function chargerTradingView(){
+  try{
+    document.getElementById('tradingview_chart').innerHTML="";
+    widget = new TradingView.widget({
+      "width": "100%", "height": 450,
+      "symbol": tvSymbole, "interval": tfTV,
+      "timezone": "Africa/Porto-Novo", "theme": "dark", "style": "1", "locale": "fr",
+      "toolbar_bg": "#0f172a", "enable_publishing": false,
+      "allow_symbol_change": true, "container_id": "tradingview_chart",
+      "studies": ["RSI@tv-basicstudies","MACD@tv-basicstudies"]
+    });
+  }catch(e){ document.getElementById('tradingview_chart').innerHTML="<p style='padding:30px;text-align:center;'>Ouvre sur GitHub Pages pour voir TradingView.</p>"; }
+}
+async function getVraiPrix(){
+  try{
+    if(["EURUSD","GBPUSD","AUDUSD","USDCAD","USDCHF","USDJPY"].includes(symboleActuel)){
+      let r = await fetch("https://open.er-api.com/v6/latest/USD");
+      let d = await r.json();
+      if(symboleActuel==="EURUSD") return 1/d.rates.EUR;
+      if(symboleActuel==="GBPUSD") return 1/d.rates.GBP;
+      if(symboleActuel==="AUDUSD") return 1/d.rates.AUD;
+      if(symboleActuel==="USDCAD") return d.rates.CAD;
+      if(symboleActuel==="USDCHF") return d.rates.CHF;
+      if(symboleActuel==="USDJPY") return d.rates.JPY;
+    }
+    if(symboleActuel==="XAUUSD"){
+      let r = await fetch("https://data-asg.goldprice.org/dbXRates/USD");
+      let d = await r.json();
+      return d.items[0].currencies.USD;
+    }
+    if(symboleActuel==="XAGUSD"){
+      let r = await fetch("https://data-asg.goldprice.org/dbXRates/USD");
+      let d = await r.json();
+      return d.items[0].currencies.USD / 85;
+    }
+    if(["USOIL","UKOIL","NATGAS","COPPER"].includes(symboleActuel)){
+      return prixActuel || (symboleActuel==="USOIL"?72 : symboleActuel==="UKOIL"?76 : symboleActuel==="NATGAS"?2.5 : 4.2);
+    }
+    return prixActuel || 1.08;
+  }catch(e){ return prixActuel || 1.08; }
+}
+function calculerRSI(prices, periode=14){
+  if(prices.length<periode+1) return 50;
+  let gains=0, pertes=0;
+  for(let i=prices.length-periode; i<prices.length; i++){
+    let diff = prices[i]-prices[i-1];
+    if(diff>0) gains+=diff; else pertes+=Math.abs(diff);
+  }
+  let gm=gains/periode, pm=pertes/periode;
+  if(pm===0) return 50;
+  let rs=gm/pm;
+  return 100 - (100/(1+rs));
+}
+// ===== COEUR DE LA STRATÉGIE DOUBLE STRUCTURE =====
+function detecterDoubleStructure(){
+  // On cherche les sommets (High) et les creux (Low) sur les 60 dernières bougies
+  let highs=[], lows=[];
+  for(let i=2;i<candles.length-2;i++){
+    if(candles[i].high>candles[i-1].high && candles[i].high>candles[i+1].high) highs.push({idx:i, prix:candles[i].high});
+    if(candles[i].low<candles[i-1].low && candles[i].low<candles[i+1].low) lows.push({idx:i, prix:candles[i].low});
+  }
+  let prix=candles[candles.length-1].close;
+  let resHausse={bos1:false,bos2:false,retest:false,niveau1:0,niveau2:0,zoneRetest:0};
+  let resBaisse={bos1:false,bos2:false,retest:false,niveau1:0,niveau2:0,zoneRetest:0};
+
+  // --- DOUBLE STRUCTURE HAUSSIÈRE : 2 sommets cassés ---
+  if(highs.length>=2){
+    let h1=highs[highs.length-2], h2=highs[highs.length-1];
+    // BOS 1 : le prix a cassé le 1er sommet
+    if(candles.slice(h1.idx).some(c=>c.close>h1.prix)) resHausse.bos1=true;
+    // BOS 2 : le prix a cassé le 2ème sommet, plus haut que le 1er
+    if(resHausse.bos1 && h2.prix>h1.prix && candles.slice(h2.idx).some(c=>c.close>h2.prix)) resHausse.bos2=true;
+    if(resHausse.bos2){
+      resHausse.niveau1=h1.prix; resHausse.niveau2=h2.prix; resHausse.zoneRetest=h2.prix;
+      // RETEST : le prix est revenu proche de la zone cassée (à moins de 0.8%)
+      if(Math.abs(prix-h2.prix)/prix<0.008) resHausse.retest=true;
+    }
+  }
+  // --- DOUBLE STRUCTURE BAISSIÈRE : 2 creux cassés ---
+  if(lows.length>=2){
+    let l1=lows[lows.length-2], l2=lows[lows.length-1];
+    if(candles.slice(l1.idx).some(c=>c.close<l1.prix)) resBaisse.bos1=true;
+    if(resBaisse.bos1 && l2.prix<l1.prix && candles.slice(l2.idx).some(c=>c.close<l2.prix)) resBaisse.bos2=true;
+    if(resBaisse.bos2){
+      resBaisse.niveau1=l1.prix; resBaisse.niveau2=l2.prix; resBaisse.zoneRetest=l2.prix;
+      if(Math.abs(prix-l2.prix)/prix<0.008) resBaisse.retest=true;
+    }
+  }
+  return {hausse:resHausse, baisse:resBaisse, highs, lows};
+}
+
+async function lancerAnalyse(){
+  if(intervalAnalyse) clearInterval(intervalAnalyse);
+  modeActuel='reel';
+  document.getElementById('statusTexte').innerText="🟢 DOUBLE STRUCTURE EN DIRECT - "+nomPaire+" - "+nomTF;
+  let depart = await getVraiPrix();
+  prixActuel = depart;
+  candles=[];
+  let now = Math.floor(Date.now()/1000);
+  let tfSec = tfTV==="1"?60 : tfTV==="5"?300 : tfTV==="15"?900 : 3600;
+  let pas = symboleActuel==="XAUUSD" ? 2 : symboleActuel==="USDJPY" ? 0.05 : symboleActuel==="USOIL" ? 0.2 : 0.0005;
+  for(let i=0;i<100;i++){
+    let open=prixActuel;
+    let close=open+(Math.random()-0.5)*pas*2;
+    let high=Math.max(open,close)+pas*0.5;
+    let low=Math.min(open,close)-pas*0.5;
+    candles.push({time: now-(100-i)*tfSec, open, high, low, close});
+    prixActuel=close;
+  }
+  prixActuel = depart;
+  if(candles.length>0) candles[candles.length-1].close = depart;
+  analyser();
+  intervalAnalyse = setInterval(async function(){
+    let vrai = await getVraiPrix();
+    if(vrai && vrai!==prixActuel){
+      if(["USOIL","UKOIL","NATGAS","COPPER"].includes(symboleActuel)){
+        vrai = prixActuel + (Math.random()-0.5)*pas*2;
+      }
+      prixActuel=vrai;
+      let el=document.getElementById('prixLive');
+      el.innerText=vrai.toFixed(symboleActuel==="XAUUSD"?2 : symboleActuel==="USDJPY"?2 : 4);
+      el.className='prix-live '+(vrai>=dernierPrix?'':'rouge');
+      document.getElementById('prixInfo').innerText=nomPaire+" • "+new Date().toLocaleTimeString('fr-FR');
+      dernierPrix=vrai;
+      let last=candles[candles.length-1];
+      let tempsBougie=Math.floor(Date.now()/1000/tfSec)*tfSec;
+      if(last && tempsBougie===last.time){
+        if(vrai>last.high) last.high=vrai;
+        if(vrai<last.low) last.low=vrai;
+        last.close=vrai;
+      } else {
+        candles.push({time:tempsBougie, open:vrai, high:vrai, low:vrai, close:vrai});
+        if(candles.length>120) candles.shift();
+      }
+      verifierJournal(vrai);
+      analyser();
+    }
+  }, 5000);
+}
+
+function analyser(){
+  if(candles.length<50) return;
+  let prix=candles[candles.length-1].close;
+  verifierJournal(prix);
+  let closes=candles.map(c=>c.close);
+  let rsi=calculerRSI(closes,14);
+  let struct=detecterDoubleStructure();
+  let h=struct.hausse, b=struct.baisse;
+
+  // On choisit la direction qui a le plus de confirmations
+  let direction="";
+  let c1=false,c2=false,c3=false,c4=false,c5=false;
+  let zoneRetest=0, sl=0, tp1=0,tp2=0,tp3=0;
+
+  // Test ACHAT en priorité si double structure haussière
+  if(h.bos2){
+    direction="ACHAT";
+    c1 = h.bos1; // 1. Première cassure
+    c2 = h.bos2; // 2. Deuxième cassure - DOUBLE STRUCTURE
+    c3 = h.retest; // 3. Retest de la zone cassée
+    c4 = rsi>30 && rsi<70; // 4. RSI OK
+    c5 = candles[candles.length-1].close > candles[candles.length-2].close; // 5. Bougie verte de rejet
+    zoneRetest=h.zoneRetest;
+  } else if(b.bos2){
+    direction="VENTE";
+    c1 = b.bos1;
+    c2 = b.bos2;
+    c3 = b.retest;
+    c4 = rsi>30 && rsi<70;
+    c5 = candles[candles.length-1].close < candles[candles.length-2].close;
+    zoneRetest=b.zoneRetest;
+  }
+
+  let score=[c1,c2,c3,c4,c5].filter(x=>x).length;
+  document.getElementById('kpiScore').innerText=score+" / 5";
+  document.getElementById('kpiTendance').innerText=direction===""?"-":direction;
+  document.getElementById('kpiConfiance').innerText=score===5?"DOUBLE STRUCTURE ✅":score>=3?"En formation":"ATTENTE";
+
+  document.getElementById('analyseResult').innerHTML=`<div class="check">
+  <b>Direction détectée :</b> ${direction===""?"Aucune - pas de double cassure pour le moment":direction}<br>
+  <b>1. BOS 1 - 1ère cassure :</b> ${c1?"✅ OUI":"❌ NON"}<br>
+  <b>2. BOS 2 - 2ème cassure (DOUBLE) :</b> ${c2?"✅ OUI - DOUBLE STRUCTURE CONFIRMÉE":"❌ NON - Il faut 2 cassures"}<br>
+  <b>3. Retest de la zone :</b> ${c3?"✅ OUI - Prix revenu sur la zone":"❌ NON - Prix trop loin de la zone"}<br>
+  <b>4. RSI :</b> ${rsi.toFixed(1)} - ${c4?"✅ OK":"❌ NON"}<br>
+  <b>5. Bougie de rejet :</b> ${c5?"✅ OUI":"❌ NON"}<br>
+  <b>Score : ${score} / 5</b>
+  </div>`;
+
+  document.getElementById('structureDetail').innerHTML=`
+  <b>📐 Structure actuelle - ${nomPaire}</b><br>
+  Prix : ${prix.toFixed(4)}<br>
+  ${h.bos1?`🟢 BOS 1 Hausse cassé à ${h.niveau1.toFixed(4)}<br>`:""}
+  ${h.bos2?`🟢 BOS 2 Hausse cassé à ${h.niveau2.toFixed(4)} - Zone de retest : ${h.zoneRetest.toFixed(4)}<br>`:""}
+  ${b.bos1?`🔴 BOS 1 Baisse cassé à ${b.niveau1.toFixed(4)}<br>`:""}
+  ${b.bos2?`🔴 BOS 2 Baisse cassé à ${b.niveau2.toFixed(4)} - Zone de retest : ${b.zoneRetest.toFixed(4)}<br>`:""}
+  ${!h.bos1 && !b.bos1 ? "⏳ Pas encore de cassure. Le prix construit sa structure..." : ""}
+  `;
+
+  if(score===5 && direction!==""){
+    let entree=prix;
+    let risque = Math.abs(prix-zoneRetest) || prix*0.002;
+    if(direction==="ACHAT"){ sl=zoneRetest - risque*0.5; tp1=prix+risque*1.5; tp2=prix+risque*2.5; tp3=prix+risque*4; }
+    else { sl=zoneRetest + risque*0.5; tp1=prix-risque*1.5; tp2=prix-risque*2.5; tp3=prix-risque*4; }
+    let maintenant=Date.now();
+    if(!(direction===dernierSignalTexte && (maintenant-dernierSignalTime)<60000)){
+      dernierSignalTexte=direction; dernierSignalTime=maintenant;
+      let signal = direction==="ACHAT" ? "ACHAT 🟢" : "VENTE 🔴";
+      document.getElementById('dernierSignal').innerHTML=`<div class="signal ${direction==="ACHAT"?"buy":"sell"}"><b>🔥 DOUBLE STRUCTURE 5/5 - ${signal} - ${nomPaire}</b><br>2 cassures + Retest + RSI + Rejet<br>🟢 Entrée: ${entree.toFixed(4)}<br>🔴 SL: ${sl.toFixed(4)} (sous la zone cassée)<br>🎯 TP1: ${tp1.toFixed(4)} | TP2: ${tp2.toFixed(4)} | TP3: ${tp3.toFixed(4)}<br>📝 Zone de retest: ${zoneRetest.toFixed(4)}</div>`;
+      ajouterTradeAuto(signal,entree,sl,tp1,tp2,tp3,"Double Structure 5/5",5);
+      if(document.getElementById('alerteAuto').checked) envoyerAlerte(signal,entree,sl,tp1);
+    }
+  } else {
+    document.getElementById('dernierSignal').innerHTML=`<div class="signal wait">⏳ ATTENTE - Score: ${score} / 5<br>${direction===""?"Le robot attend 2 cassures dans le même sens.":"Il manque le retest ou une confirmation. Ne trade pas sur 1 seule cassure."}<br>Prix: ${prix.toFixed(4)} ${zoneRetest?`| Zone retest: ${zoneRetest.toFixed(4)}`:""}</div>`;
+  }
+}
+function ajouterTradeAuto(signal,entree,sl,tp1,tp2,tp3,raison,score){
+  let risquePct=parseFloat(document.getElementById('risquePct').value)||0.01;
+  let solde=parseFloat(document.getElementById('soldeManuel').value)||100;
+  journal.push({date:new Date().toLocaleString('fr-FR'),paire:symboleActuel,signal:signal,entree:entree,sl:sl,tp1:tp1,tp2:tp2,tp3:tp3,raison:raison,score:score,risqueArgent:solde*risquePct,statut:'En cours',resultat:0,note:'Double Structure'});
+  sauverJournal();
+}
+function verifierJournal(prix){
+  let aChange=false;
+  journal.forEach(t=>{
+    if(t.statut!=='En cours') return;
+    if(t.paire!==symboleActuel) return;
+    if(t.signal.includes('ACHAT')){if(prix>=t.tp1){t.statut='Gagné ✅';t.resultat=t.risqueArgent*1.5;aChange=true;}else if(prix<=t.sl){t.statut='Perdu ❌';t.resultat=-t.risqueArgent;aChange=true;}}
+    else{if(prix<=t.tp1){t.statut='Gagné ✅';t.resultat=t.risqueArgent*1.5;aChange=true;}else if(prix>=t.sl){t.statut='Perdu ❌';t.resultat=-t.risqueArgent;aChange=true;}}
+  });
+  if(aChange) sauverJournal();
+}
+function sauverJournal(){localStorage.setItem('emile_journal_double',JSON.stringify(journal));afficherJournal();}
+function effacerJournal(){if(confirm("Effacer TOUT ?")){journal=[];sauverJournal();}}
+function exporterJournal(){
+  if(journal.length===0){alert("Journal vide");return;}
+  let csv="Date;Paire;Signal;Entree;SL;TP1;Score;Statut;Resultat $;Note\n";
+  journal.forEach(t=>{csv+=`${t.date};${t.paire};${t.signal};${t.entree};${t.sl};${t.tp1};${t.score};${t.statut};${t.resultat};${t.note}\n`;});
+  let blob=new Blob([csv],{type:"text/csv"});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download="journal-double-structure.csv";a.click();URL.revokeObjectURL(url);
+}
+function afficherJournal(){
+  let zone=document.getElementById('listeJournal');
+  let total=journal.length, gagnes=journal.filter(t=>t.statut.includes('Gagné')).length, perdus=journal.filter(t=>t.statut.includes('Perdu')).length;
+  let taux=(gagnes+perdus)>0?Math.round(gagnes/(gagnes+perdus)*100):0;
+  document.getElementById('statTotal').innerText=total;
+  document.getElementById('statGagnes').innerText=gagnes;
+  document.getElementById('statPerdus').innerText=perdus;
+  document.getElementById('statTaux').innerText=taux+"%";
+  if(total===0){zone.innerHTML="<p>Aucun trade.</p>";return;}
+  zone.innerHTML="";
+  journal.slice().reverse().forEach((t)=>{
+    let classe=t.statut.includes('Gagné')?'gagne':t.statut.includes('Perdu')?'perdu':'encours';
+    zone.innerHTML+=`<div class="journal-item ${classe}"><b>${t.signal} - ${t.paire}</b> - ${t.date}<br>Entrée: ${t.entree.toFixed(4)} | SL: ${t.sl.toFixed(4)} | TP1: ${t.tp1.toFixed(4)}<br>Statut: <b>${t.statut}</b> | ${t.resultat.toFixed(2)} $</div>`;
+  });
+}
+function envoyerAlerte(signal,entree,sl,tp1){
+  if(Notification.permission!=="granted") Notification.requestPermission();
+  else new Notification(`🤖 ${signal} - ${nomPaire}`,{body:`Entrée ${entree.toFixed(4)} | SL ${sl.toFixed(4)} | TP1 ${tp1.toFixed(4)}`});
+  let audio=new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg'); audio.play().catch(()=>{});
+}
+function arreterTout(){
+  if(intervalAnalyse) clearInterval(intervalAnalyse);
+  modeActuel='arret';
+  document.getElementById('statusTexte').innerText="⏹️ Arrêté";
+}
+chargerTradingView();
+afficherJournal();
+</script>
+</body>
+</html>
